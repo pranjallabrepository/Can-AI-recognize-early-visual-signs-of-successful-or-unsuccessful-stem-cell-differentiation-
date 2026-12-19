@@ -1,0 +1,52 @@
+# Default configuration for iPSC Midbrain Dopaminergic Differentiation AI Pipeline
+
+experiment:
+  name: "ipsc_mda_early_trajectory_v1"
+  seed: 42
+  output_dir: "outputs/default"
+
+imaging:
+  modality: "phase_contrast"        # phase_contrast | qpi | holotomography
+  pixel_size_um: 1.24               # 10x Incucyte baseline (um/px)
+  num_frames: 8                     # Days 0-12 sampled temporal frames
+  fovs_per_well: 4                  # Multi-FOV bag size for MIL
+  image_height: 64
+  image_width: 64
+  in_channels: 1
+  use_post_wash_variance_norm: true
+  detrend_meniscus: true
+  apply_ifm_augmentation: true
+
+model:
+  encoder_type: "r2plus1d"          # r2plus1d | vivit
+  spatial_dim: 128
+  temporal_dim: 128
+  mil_hidden_dim: 64
+  dropout: 0.2
+  use_ifm_lora: true
+  lora_rank: 4
+  lora_alpha: 8.0
+  aux_anchor_dim: 8                 # Optional sparse spent-media / Day 11 APCDD1+EN1 FACS dim
+  use_multimodal_fusion: false
+
+training:
+  epochs: 12
+  batch_size: 8
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  tap_pretrain_epochs: 4
+  reporter_distill_weight: 0.25
+  tier1_loss_weight: 1.0
+  tier2_loss_weight: 1.0
+  tier3_en1_loss_weight: 0.75
+  tier3_a9_loss_weight: 0.75
+  cv_strategy: "lodo"               # lodo (Leave-One-Donor-Out) | lobo (Leave-One-Batch-Out)
+  max_folds: 3
+
+operational:
+  setting: "autologous_gmp"         # rd_screen | autologous_gmp
+  rd_failure_threshold: 0.50        # ~90% specificity operating point for R&D triage
+  gmp_failure_threshold: 0.85       # Ultra-high specificity for n=1 autologous GMP
+  context_of_use: "Low-Risk Advisory COU (Days 0-12 Early Drift Flagging)"
+  model_version: "0.1.0"
+  require_quality_unit_signoff: true

@@ -56,3 +56,61 @@ Anchored to published failure rates (Jerber et al.: ~25% line failure across 215
 | [05 — Methodological Pitfalls & Regulatory Framework](docs/05-pitfalls-and-regulatory.md) | 4 technical traps (LODO/LOBO & RTG leakage, washing/density shortcuts, 99:1 GMP class imbalance, optical observability ceiling) and 2025–2026 FDA/EMA guidance + 21 CFR 211.22(c) compliance |
 | [06 — Presentation Storyboard & Q&A Defense](docs/06-presentation-storyboard-and-qa.md) | Recommended 12-slide talk blueprint (15–20 min) and 6 rehearsed defenses to tough biological, ML, CV, biomanufacturing, and QA/regulatory objections |
 | [References](docs/references.md) | Complete bibliography (149 works cited from the project proposal) |
+
+---
+
+## Deep Learning Codebase (`ipsc_mda_vision`)
+
+The PyTorch implementation under [`src/ipsc_mda_vision/`](src/ipsc_mda_vision/) turns the proposal's architecture into a runnable, auditable pipeline:
+
+```text
+├── configs/
+│   └── default.yaml                      # Imaging, model, LODO/LOBO CV, and GMP settings
+├── scripts/
+│   └── train.py                          # CLI training, auditing, and closed-loop demo runner
+├── src/ipsc_mda_vision/
+│   ├── config.py                         # Dataclass configs + YAML loader
+│   ├── cli.py / pipeline.py              # End-to-end TAP pretraining, LODO/LOBO training & audits
+│   ├── data/
+│   │   ├── dataset.py                    # Multi-FOV WellTrajectoryDataset & real CSV manifest loader
+│   │   └── synthetic_livecell.py         # Biophysical iPSC colony simulator (with plate/wash/donor confounders)
+│   ├── preprocessing/
+│   │   ├── normalization.py              # Meniscus detrending, post-wash variance norm, Pooled TVN
+│   │   ├── ifm_simulator.py              # Phase-contrast halo, meniscus & non-affine gamma IFM physics
+│   │   └── spectral_features.py          # 2D Fourier Structure Factor S(q) & confluence baseline
+│   ├── models/
+│   │   ├── encoders.py                   # R(2+1)D, Factorized ViViT, 2D channel-stack baseline & TAP
+│   │   ├── lora.py                       # IFM LoRA adapters & frozen-weight SHA-256 GMP lock
+│   │   ├── mil_head.py                   # Gated Attention MIL well aggregator across FOVs
+│   │   ├── multimodal.py                 # Gated fusion with sparse spent-media / APCDD1 FACS anchors
+│   │   └── model.py                      # Hierarchical 3-tier DopaminergicTrajectoryNet & multi-task loss
+│   ├── evaluation/
+│   │   ├── splits.py                     # Strict Leave-One-Donor-Out (LODO) & Leave-One-Batch-Out (LOBO)
+│   │   ├── confounders.py                # Rank-to-Group (RTG) leakage audit, 3D Grad-CAM & S(q) check
+│   │   └── calibration_and_drift.py      # Temperature scaling, PR-AUC/Brier/ECE, Hotelling's T^2 & coSMicQC
+│   ├── closed_loop/
+│   │   ├── triage_and_rescue.py          # Mode 1 triage (R&D vs. n=1 GMP asymmetry), Mode 2 CHIR rescue & COGS
+│   │   └── bayesian_opt.py               # Mode 3 Multi-Fidelity GP Bayesian Optimization
+│   └── governance/
+│       └── gmp_audit.py                  # Frozen-weight 21 CFR 211.22(c) / FDA Credibility advisory gate
+└── tests/                                # Unit & end-to-end integration suite
+```
+
+### Quickstart
+
+```bash
+# 1. Create virtual environment & install package
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+
+# 2. Run the full unit & integration test suite
+pytest -v
+
+# 3. Run TAP pretraining + LODO cross-validation + 2D ablation + RTG/Grad-CAM/GMP demo
+python scripts/train.py --config configs/default.yaml
+
+# 4. Run on your own microscopy dataset manifest (see load_manifest_samples in dataset.py)
+python scripts/train.py --config configs/default.yaml --manifest path/to/manifest.csv --cv lodo
+```
+

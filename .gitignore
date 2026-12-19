@@ -1,0 +1,32 @@
+# Virtual environments & packaging
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing & caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local artifacts, checkpoints & datasets
+checkpoints/
+outputs/
+runs/
+data/raw/
+data/processed/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.tif
+*.tiff
+*.h5
+*.hdf5
+*.zarr/
